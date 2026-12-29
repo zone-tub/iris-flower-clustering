@@ -1,0 +1,42 @@
+name: Run Iris K-Means clustering
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/clustering.py"
+      - "requirements.txt"
+      - ".github/workflows/clustering.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  clustering:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run K-Means clustering
+        run: python src/clustering.py
+      - name: Commit generated files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dataset/iris.csv output/cluster_results.csv output/cluster_comparison.csv output/metrics.json visualizations/kmeans_clusters.png visualizations/actual_species.png
+          if git diff --cached --quiet; then
+            echo "No generated output changes."
+          else
+            git commit -m "Add Iris clustering results and visualizations"
+            git push
+          fi
